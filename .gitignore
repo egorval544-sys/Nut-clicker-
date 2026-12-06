@@ -1,0 +1,16 @@
+# Сборка
+/build*/
+/out/
+/cmake-build-*/
+CMakeUserPresets.json
+compile_commands.json
+
+# IDE
+/.vs/
+/.vscode/
+/.idea/
+*.user
+*.suo
+
+# Скриншоты для отладки
+/shots/
