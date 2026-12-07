@@ -1,6 +1,7 @@
 // Мопстуз — настройки, «о программе», тосты и модальные окна.
 #include "App.h"
 #include "AppUi.h"
+#include "pugtooth_version.h"
 
 #include <GLFW/glfw3.h>
 
@@ -131,7 +132,7 @@ void App::DrawSettingsPage(float width)
         const float iw = cardW - c.pad * 2.f;
         CardTitle("Где живут настройки", pug::Icon::Bone, iw);
         const std::filesystem::path dir = Settings::ConfigDir();
-        std::string path = dir.empty() ? std::string("Не удалось найти папку настроек") : (dir / "settings.ini").u8string();
+        std::string path = dir.empty() ? std::string("Не удалось найти папку настроек") : Settings::PathText(dir / "settings.ini");
         if (!m_persist) path = "Сценарий скриншота — настройки не сохраняются";
         Paragraph(path.c_str(), iw, pal.textDim, 13.5f);
         EndGlassCard(c, Px(4));

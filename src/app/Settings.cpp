@@ -24,6 +24,12 @@ fs::path Settings::ConfigDir()
     return ec ? fs::path() : dir;
 }
 
+std::string Settings::PathText(const fs::path& p)
+{
+    const auto s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
+
 std::string Settings::Serialize() const
 {
     std::ostringstream o;

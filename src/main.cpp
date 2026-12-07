@@ -4,6 +4,7 @@
 #include "app/Widgets.h"
 #include "gfx/Glass.h"
 #include "gfx/PngWriter.h"
+#include "pugtooth_version.h"
 
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
@@ -123,6 +124,7 @@ std::vector<unsigned char> RenderIcon(int size)
     std::vector<unsigned char> px(size_t(size) * size_t(size) * 4u);
     ImDrawList dl(ImGui::GetDrawListSharedData());
     dl._ResetForNewFrame();
+    dl._SetPixelDensity(1.0f);  // без этого в ImGui 1.93 пропадают линии и вогнутые заливки
     dl.PushClipRect(ImVec2(0, 0), ImVec2(float(size), float(size)));
     dl.PushTexture(ImGui::GetIO().Fonts->TexRef);
     App::DrawAppIcon(&dl, ImVec2(float(size) * 0.5f, float(size) * 0.5f), float(size) * 0.92f);

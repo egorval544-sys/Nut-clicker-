@@ -1,0 +1,35 @@
+// Ресурсы Windows: иконка мопса, сведения о версии (видны в «Свойствах» файла).
+#pragma code_page(65001)
+#include <winver.h>
+#include "pugtooth_version.h"
+
+// GLFW ищет иконку окна именно под этим именем; Проводник берёт её же для .exe.
+GLFW_ICON ICON "pugtooth.ico"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    PUGTOOTH_VER_MAJOR, PUGTOOTH_VER_MINOR, PUGTOOTH_VER_PATCH, 0
+ PRODUCTVERSION PUGTOOTH_VER_MAJOR, PUGTOOTH_VER_MINOR, PUGTOOTH_VER_PATCH, 0
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      0
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_APP
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "041904B0"
+        BEGIN
+            VALUE "CompanyName",      "Мопсы и компания"
+            VALUE "FileDescription",  "Мопстуз — Bluetooth в стиле мопсов"
+            VALUE "FileVersion",      PUGTOOTH_VERSION
+            VALUE "InternalName",     "pugtooth"
+            VALUE "OriginalFilename", "pugtooth.exe"
+            VALUE "ProductName",      "Мопстуз"
+            VALUE "ProductVersion",   PUGTOOTH_VERSION
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x419, 1200
+    END
+END

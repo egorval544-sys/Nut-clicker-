@@ -25,4 +25,7 @@ struct Settings {
 
     // Папка настроек (создаётся при необходимости). Пустой путь — не удалось.
     static std::filesystem::path ConfigDir();
+
+    // Путь в UTF-8 (одинаково для C++17 и C++20, где u8string() стал std::u8string).
+    static std::string PathText(const std::filesystem::path& p);
 };

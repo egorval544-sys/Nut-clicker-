@@ -3,6 +3,10 @@ cmake_minimum_required(VERSION 3.16)
 project(PugTooth VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
+if(MSVC)
+    # C++/WinRT живёт на корутинах, а в MSVC они стандартные только с /std:c++20
+    set(CMAKE_CXX_STANDARD 20)
+endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -78,6 +82,13 @@ endforeach()
 file(WRITE ${EMBED_OUT}.tmp "${EMBED_SRC}")
 configure_file(${EMBED_OUT}.tmp ${EMBED_OUT} COPYONLY)
 
+# Версия — заголовком, а не -D с кавычками: его читает и компилятор ресурсов Windows
+set(VERSION_OUT ${CMAKE_CURRENT_BINARY_DIR}/generated/pugtooth_version.h)
+file(WRITE ${VERSION_OUT}.tmp "#pragma once\n#define PUGTOOTH_VERSION \"${PROJECT_VERSION}\"\n"
+    "#define PUGTOOTH_VER_MAJOR ${PROJECT_VERSION_MAJOR}\n#define PUGTOOTH_VER_MINOR ${PROJECT_VERSION_MINOR}\n"
+    "#define PUGTOOTH_VER_PATCH ${PROJECT_VERSION_PATCH}\n")
+configure_file(${VERSION_OUT}.tmp ${VERSION_OUT} COPYONLY)
+
 # ---------------------------------------------------------------------------
 # Приложение
 # ---------------------------------------------------------------------------
@@ -98,13 +109,16 @@ set(APP_SOURCES
     ${EMBED_OUT})
 
 if(WIN32)
+    # Иконка (ресурс GLFW_ICON GLFW сам ставит окну), сведения о версии и манифест
     list(APPEND APP_SOURCES res/pugtooth.rc)
+    if(MSVC)
+        list(APPEND APP_SOURCES res/pugtooth.manifest)
+    endif()
 endif()
 
 add_executable(pugtooth WIN32 ${APP_SOURCES})
-target_include_directories(pugtooth PRIVATE src)
+target_include_directories(pugtooth PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(pugtooth PRIVATE imgui glad glfw OpenGL::GL Threads::Threads)
-target_compile_definitions(pugtooth PRIVATE PUGTOOTH_VERSION="${PROJECT_VERSION}")
 
 if(MSVC)
     target_compile_options(pugtooth PRIVATE /utf-8 /W3 /permissive- /Zc:__cplusplus /bigobj)
@@ -150,18 +164,22 @@ if(UNIX AND NOT APPLE AND PUGTOOTH_ENABLE_BLUEZ)
     endif()
 endif()
 
-# --- Windows: WinRT (C++/WinRT из Windows SDK) + классический Bluetooth API --
+# --- Windows: C++/WinRT из Windows SDK + Core Audio ---------------------------
 if(WIN32 AND PUGTOOTH_ENABLE_WINRT)
     include(CheckIncludeFileCXX)
-    set(CMAKE_REQUIRED_FLAGS "")
+    include(CMakePushCheckState)
+    cmake_push_check_state(RESET)
+    # Пробная сборка идёт в Debug, а там C++/WinRT тянет natvis-хелперы — нужен windowsapp
+    set(CMAKE_REQUIRED_LIBRARIES windowsapp)
     check_include_file_cxx("winrt/Windows.Devices.Enumeration.h" PUGTOOTH_HAVE_CPPWINRT)
+    cmake_pop_check_state()
     if(PUGTOOTH_HAVE_CPPWINRT)
         message(STATUS "Bluetooth: Windows (C++/WinRT) — включён")
         target_sources(pugtooth PRIVATE src/bt/BackendWinRT.cpp)
         target_compile_definitions(pugtooth PRIVATE PUGTOOTH_HAVE_WINRT=1)
-        target_link_libraries(pugtooth PRIVATE windowsapp bthprops)
+        target_link_libraries(pugtooth PRIVATE windowsapp ole32)
     else()
-        message(WARNING "C++/WinRT не найден (нужен Windows SDK 10.0.17763+): будет только демо-режим.")
+        message(WARNING "C++/WinRT не найден (нужен Windows SDK 10.0.17763+ и MSVC): будет только демо-режим.")
     endif()
 endif()
 

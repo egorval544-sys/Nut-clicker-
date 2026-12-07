@@ -414,7 +414,9 @@ void App::DrawDeviceCard(const bt::Device& d, ImVec2 pos, ImVec2 size, float app
     if (d.busy == bt::Busy::Pairing) { label = "Отмена"; bo.tone = ui::Tone::Neutral; bo.icon = pug::Icon::Close; }
     else if (d.busy != bt::Busy::None) { label = bt::BusyText(d.busy); bo.busy = true; bo.tone = ui::Tone::Neutral; }
     else if (!d.paired) { label = "Подружить"; bo.tone = ui::Tone::Accent; bo.icon = pug::Icon::Heart; }
-    else if (d.connected) { label = "Отключить"; bo.tone = ui::Tone::Neutral; bo.icon = pug::Icon::Unplug; }
+    else if (d.connected) {
+        if (d.canConnect) { label = "Отключить"; bo.tone = ui::Tone::Neutral; bo.icon = pug::Icon::Unplug; }
+    }
     else if (d.canConnect) { label = "Подключить"; bo.tone = ui::Tone::Accent; bo.icon = pug::Icon::Plug; }
     if (!label.empty() && a > 0.6f) {
         const float bw = std::max(Px(118), ui::Measure(ui::Bold(), Px(14), label.c_str()).x + Px(56));
@@ -512,7 +514,8 @@ void App::DrawInspector(ImVec2 pos, ImVec2 size, float anim)
         else if (d.busy == bt::Busy::Pairing) { label = "Отменить знакомство"; bo.icon = pug::Icon::Close; }
         else if (d.busy != bt::Busy::None) { label = bt::BusyText(d.busy); bo.busy = true; }
         else if (!d.paired) { label = "Подружить"; bo.tone = ui::Tone::Accent; bo.icon = pug::Icon::Heart; }
-        else if (d.connected) { label = "Отключить"; bo.icon = pug::Icon::Unplug; }
+        else if (d.connected && d.canConnect) { label = "Отключить"; bo.icon = pug::Icon::Unplug; }
+        else if (d.connected) { label = "На связи"; bo.disabled = true; bo.icon = pug::Icon::Plug; }
         else if (d.canConnect) { label = "Подключить"; bo.tone = ui::Tone::Accent; bo.icon = pug::Icon::Plug; }
         else { label = "Подключается само"; bo.disabled = true; bo.icon = pug::Icon::Plug; }
         ImGui::SetCursorScreenPos(ImVec2(x0, y));

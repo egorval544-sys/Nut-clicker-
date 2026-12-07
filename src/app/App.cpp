@@ -1,6 +1,7 @@
 // Мопстуз — главный экран: логика, раскладка, боковая панель и тулбар.
 #include "App.h"
 #include "AppUi.h"
+#include "pugtooth_version.h"
 
 #include <algorithm>
 #include <cmath>
@@ -534,8 +535,9 @@ void App::PrimaryAction(const bt::Device& d)
     if (d.busy == bt::Busy::Pairing) m_backend->CancelPairing(d.id);
     else if (d.busy != bt::Busy::None) return;
     else if (!d.paired) m_backend->Pair(d.id);
+    else if (!d.canConnect) return;  // этим устройством управляет сама ОС (например, клавиатуры в Windows)
     else if (d.connected) m_backend->Disconnect(d.id);
-    else if (d.canConnect) m_backend->Connect(d.id);
+    else m_backend->Connect(d.id);
 }
 
 void App::Select(const std::string& id)
