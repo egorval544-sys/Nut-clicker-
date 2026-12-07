@@ -17,6 +17,21 @@ endif()
 option(PUGTOOTH_FETCH_GLFW   "Скачать GLFW, если его нет в системе"         ON)
 option(PUGTOOTH_ENABLE_BLUEZ "Linux: настоящий Bluetooth через BlueZ/sd-bus" ON)
 option(PUGTOOTH_ENABLE_WINRT "Windows: настоящий Bluetooth через WinRT"     ON)
+option(PUGTOOTH_REQUIRE_NATIVE "Ошибка вместо демо-режима, если настоящий Bluetooth не собрать (для CI)" OFF)
+
+macro(pugtooth_no_native msg)
+    if(PUGTOOTH_REQUIRE_NATIVE)
+        message(FATAL_ERROR "${msg}\nСборка остановлена, потому что включён PUGTOOTH_REQUIRE_NATIVE.")
+    else()
+        message(WARNING "${msg}")
+    endif()
+endmacro()
+
+if(MSVC)
+    # Один самодостаточный .exe: CRT компонуется статически, vcruntime140.dll рядом не нужен
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    set(USE_MSVC_RUNTIME_LIBRARY_DLL OFF CACHE BOOL "" FORCE)  # то же для скачанного GLFW
+endif()
 
 find_package(OpenGL REQUIRED)
 find_package(Threads REQUIRED)
@@ -130,6 +145,9 @@ else()
     if(WIN32)
         target_compile_definitions(pugtooth PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     endif()
+    if(MINGW)
+        target_link_options(pugtooth PRIVATE -static)  # без libstdc++-6.dll и компании рядом
+    endif()
 endif()
 
 # --- Linux: BlueZ через sd-bus ---------------------------------------------
@@ -160,7 +178,7 @@ if(UNIX AND NOT APPLE AND PUGTOOTH_ENABLE_BLUEZ)
             set_tests_properties(bluez_backend PROPERTIES TIMEOUT 240)
         endif()
     else()
-        message(WARNING "libsystemd не найден: будет только демо-режим. Установите libsystemd-dev.")
+        pugtooth_no_native("libsystemd не найден: будет только демо-режим. Установите libsystemd-dev.")
     endif()
 endif()
 
@@ -179,7 +197,7 @@ if(WIN32 AND PUGTOOTH_ENABLE_WINRT)
         target_compile_definitions(pugtooth PRIVATE PUGTOOTH_HAVE_WINRT=1)
         target_link_libraries(pugtooth PRIVATE windowsapp ole32)
     else()
-        message(WARNING "C++/WinRT не найден (нужен Windows SDK 10.0.17763+ и MSVC): будет только демо-режим.")
+        pugtooth_no_native("C++/WinRT не найден (нужен Windows SDK 10.0.17763+ и MSVC): будет только демо-режим.")
     endif()
 endif()
 

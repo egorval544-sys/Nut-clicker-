@@ -1,0 +1,85 @@
+name: Сборка
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (BlueZ) и автотест
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Зависимости
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build libglfw3-dev libsystemd-dev \
+            dbus python3-dbus python3-gi xvfb xauth libgl1-mesa-dri
+
+      - name: Сборка
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DPUGTOOTH_REQUIRE_NATIVE=ON -DPUGTOOTH_BUILD_TESTS=ON \
+            -DPUGTOOTH_TEST_PYTHON=/usr/bin/python3
+          cmake --build build
+
+      - name: Автотест BlueZ-бэкенда (поддельный BlueZ на частной шине D-Bus)
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Запуск и снимок окна (демо-режим)
+        run: |
+          xvfb-run -a -s "-screen 0 1600x1000x24" \
+            ./build/pugtooth --demo --size 1280x820 --scenario inspector --screenshot pugtooth-linux.png
+          test -s pugtooth-linux.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pugtooth-linux
+          path: |
+            build/pugtooth
+            pugtooth-linux.png
+
+  windows:
+    name: Windows (MSVC, C++/WinRT)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Сборка
+        run: |
+          cmake -B build -A x64 -DPUGTOOTH_REQUIRE_NATIVE=ON
+          cmake --build build --config Release
+
+      - name: Запуск (exe стартует, манифест и ресурсы в порядке)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath build\Release\pugtooth.exe -ArgumentList '--version' `
+                 -Wait -PassThru -NoNewWindow -RedirectStandardOutput version.txt
+          Get-Content version.txt
+          if ($p.ExitCode -ne 0) { throw "pugtooth.exe завершился с кодом $($p.ExitCode)" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pugtooth-windows
+          path: build/Release/pugtooth.exe
+
+  macos:
+    name: macOS (демо-режим)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Зависимости
+        run: brew install glfw
+
+      - name: Сборка
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j 3
+          ./build/pugtooth --version

@@ -1037,7 +1037,9 @@ void App::SetupScenario()
         at(4.8, pairByName("Телефон хозяина"));
     } else if (s == "pin") {
         at(2.9, pairByName("Геймпад «Пуговка»"));
-        at(4.2, [](App& a) { std::snprintf(a.m_pinBuf, sizeof(a.m_pinBuf), "0000"); });
+        at(4.2, [](App&) {  // «печатаем» в поле, как человек: активное InputText не видит правку буфера снаружи
+            for (const char* c = "0000"; *c; ++c) ImGui::GetIO().AddInputCharacter(ImWchar(*c));
+        });
     } else if (s == "authorize") {
         at(3.6, pairByName("Колонка «Гав-Бас»"));
     } else if (s == "settings") {
