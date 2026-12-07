@@ -533,7 +533,7 @@ void App::PrimaryAction(const bt::Device& d)
 {
     if (!m_backend) return;
     if (d.busy == bt::Busy::Pairing) m_backend->CancelPairing(d.id);
-    else if (d.busy != bt::Busy::None) return;
+    else if (d.busy != bt::Busy::None || !m_adapter.powered) return;
     else if (!d.paired) m_backend->Pair(d.id);
     else if (!d.canConnect) return;  // этим устройством управляет сама ОС (например, клавиатуры в Windows)
     else if (d.connected) m_backend->Disconnect(d.id);
@@ -644,7 +644,6 @@ void App::Frame()
 
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     const ImVec2 origin = vp->Pos, size = vp->Size;
-    DrawDecorations(ImGui::GetBackgroundDrawList(), origin, size);
 
     const float M = Px(14);
     const float sideW = size.x < Px(900) ? Px(78) : Px(258);
@@ -653,6 +652,7 @@ void App::Frame()
     const float inspTarget = (!m_selected.empty() && IsDevicePage()) ? 1.f : 0.f;
     const float insp = ui::Spring(ImGui::GetID("##inspectorAnim"), inspTarget, 200.f, 24.f);
     const float inspShown = std::clamp(insp, 0.f, 1.f);
+    DrawDecorations(ImGui::GetBackgroundDrawList(), origin, size, inspShown);
 
     const float mainX0 = origin.x + M + sideW + M;
     const float mainX1 = std::max(mainX0 + Px(200), origin.x + size.x - M - (inspW + M) * inspShown);
@@ -679,7 +679,7 @@ void App::Frame()
 // ============================================================================
 // Фон: дрейфующие косточки и большой мопс (рисуются ЗА стеклом)
 // ============================================================================
-void App::DrawDecorations(ImDrawList* bg, ImVec2 origin, ImVec2 size)
+void App::DrawDecorations(ImDrawList* bg, ImVec2 origin, ImVec2 size, float inspShown)
 {
     const auto& pal = theme::Get();
     struct Floater {
@@ -709,9 +709,13 @@ void App::DrawDecorations(ImDrawList* bg, ImVec2 origin, ImVec2 size)
     }
 
     // Большой мопс выглядывает из-за края окна и следит за курсором.
+    // Когда выезжает инспектор, мопс приседает за край, чтобы не рябить под стеклом.
     const float S = std::min(size.y * 0.50f, size.x * 0.34f);
-    const ImVec2 c(origin.x + size.x - S * 0.58f, origin.y + size.y - S * 0.02f);
+    const float duck = inspShown * inspShown * (3.f - 2.f * inspShown);
+    if (duck > 0.995f) return;
+    const ImVec2 c(origin.x + size.x - S * 0.58f, origin.y + size.y - S * 0.02f + S * 0.62f * duck);
     pug::Look look;
+    look.alpha = 1.f - 0.5f * duck;
     look.black = pal.dark;
     look.time = m_time;
     look.blink = pug::BlinkCurve(m_time, 7u);

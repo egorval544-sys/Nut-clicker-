@@ -21,6 +21,19 @@ ImU32 Mix(ImU32 a, ImU32 b, float t)
                                                  ca.z + (cb.z - ca.z) * t, ca.w + (cb.w - ca.w) * t));
 }
 
+// Залить текущий путь. ImGui ждёт обход по часовой стрелке (на экране): иначе вогнутая
+// заливка закрашивает выемки (серп луны становился кругом), а сглаживание уходит внутрь.
+// Зеркальные фигуры (левое/правое ухо) закручены в разные стороны — разворачиваем по площади.
+void FillPath(ImDrawList* dl, ImU32 col, bool concave)
+{
+    ImVector<ImVec2>& p = dl->_Path;
+    float area2 = 0.f;
+    for (int i = 0, j = p.Size - 1; i < p.Size; j = i++) area2 += p[j].x * p[i].y - p[i].x * p[j].y;
+    if (area2 < 0.f) std::reverse(p.begin(), p.end());
+    if (concave) dl->PathFillConcave(col);
+    else dl->PathFillConvex(col);
+}
+
 struct Colors {
     ImU32 fur, furLight, furShade, mask, muzzle, line, eye, tongue, blush, wrinkle, rim;
 };
@@ -107,7 +120,7 @@ void RoundRect(ImDrawList* dl, const Xf& x, float cx, float cy, float w, float h
             const float a = cr.a0 + (kPi * 0.5f) * float(i) / float(seg);
             dl->PathLineTo(L(cr.x + std::cos(a) * r, cr.y + std::sin(a) * r));
         }
-    dl->PathFillConvex(col);
+    FillPath(dl, col, false);
 }
 
 void SuperEllipse(ImDrawList* dl, const Xf& x, float cx, float cy, float a, float b, float n, float jowl, ImU32 col)
@@ -121,7 +134,7 @@ void SuperEllipse(ImDrawList* dl, const Xf& x, float cx, float cy, float a, floa
         if (py > 0) px *= 1.f + jowl * (py / b);
         dl->PathLineTo(x.P(cx + px, cy + py));
     }
-    dl->PathFillConvex(col);
+    FillPath(dl, col, false);
 }
 
 void Ear(ImDrawList* dl, const Xf& x, float side, ImU32 col, ImU32 fold, float flap)
@@ -131,7 +144,7 @@ void Ear(ImDrawList* dl, const Xf& x, float side, ImU32 col, ImU32 fold, float f
     dl->PathBezierCubicCurveTo(x.P(s * -0.36f, -0.52f - flap * 0.02f), x.P(s * -0.58f, -0.38f), x.P(s * -0.57f, -0.20f + flap * 0.03f));
     dl->PathBezierCubicCurveTo(x.P(s * -0.56f, -0.10f), x.P(s * -0.42f, -0.12f), x.P(s * -0.31f, -0.235f));
     dl->PathLineTo(x.P(s * -0.19f, -0.405f));
-    dl->PathFillConcave(col);
+    FillPath(dl, col, true);
     Quad(dl, x, s * -0.30f, -0.37f, s * -0.47f, -0.36f, s * -0.50f, -0.22f, fold, 0.018f);
 }
 
@@ -426,7 +439,7 @@ void DrawPug(ImDrawList* dl, ImVec2 center, float size, const Look& look)
             dl->PathLineTo(x.P(cx - side * 0.13f, ey - 0.13f));
             dl->PathLineTo(x.P(cx + side * 0.13f, ey - 0.13f));
             dl->PathLineTo(x.P(cx + side * 0.13f, ey - 0.02f));
-            dl->PathFillConvex(WithAlpha(c.mask, 1.0f));
+            FillPath(dl, WithAlpha(c.mask, 1.0f), false);
         }
         if (m == Mood::Surprised)
             Arc(dl, x, cx, ey - 0.06f, 0.11f, kPi + 0.6f, 2.f * kPi - 0.6f, c.wrinkle, 0.022f);
@@ -706,19 +719,22 @@ void DrawIcon(ImDrawList* dl, Icon icon, ImVec2 c, float s, ImU32 col)
         dl->AddTriangleFilled(P(-0.77f, -0.1f), P(0.77f, -0.1f), P(0, 0.85f), col);
         break;
     case Icon::Moon: {
-        // Серп: круг R=0.8 минус круг r=0.75 со сдвигом 0.25, повёрнут на -30°.
-        const int n = 22;
+        // Серп: круг R минус круг r, сдвинутый на d вправо; весь серп повёрнут на -30°.
+        const float Rr = 0.8f, r = 0.70f, d = 0.38f;
+        const float ix = (Rr * Rr - r * r + d * d) / (2.f * d), iy = std::sqrt(std::max(0.f, Rr * Rr - ix * ix));
+        const float ao = std::atan2(iy, ix), ai = std::atan2(iy, ix - d);
         const float rot = -0.52f, cr = std::cos(rot), sr = std::sin(rot);
         auto R = [&](float x, float y) { return P(x * cr - y * sr, x * sr + y * cr); };
-        for (int i = 0; i <= n; ++i) {
-            const float t = -1.213f - (2.f * kPi - 2.426f) * float(i) / float(n);
-            dl->PathLineTo(R(std::cos(t) * 0.8f, std::sin(t) * 0.8f));
+        const int n = 24;
+        for (int i = 0; i <= n; ++i) {  // внешняя дуга через левый край
+            const float t = ao + (2.f * kPi - 2.f * ao) * float(i) / float(n);
+            dl->PathLineTo(R(std::cos(t) * Rr, std::sin(t) * Rr));
         }
-        for (int i = 1; i < n; ++i) {
-            const float t = 1.531f + (2.f * kPi - 3.062f) * float(i) / float(n);
-            dl->PathLineTo(R(0.25f + std::cos(t) * 0.75f, std::sin(t) * 0.75f));
+        for (int i = 1; i < n; ++i) {  // и обратно по внутренней
+            const float t = (2.f * kPi - ai) - (2.f * kPi - 2.f * ai) * float(i) / float(n);
+            dl->PathLineTo(R(d + std::cos(t) * r, std::sin(t) * r));
         }
-        dl->PathFillConcave(col);
+        FillPath(dl, col, true);
         break;
     }
     case Icon::Sun:

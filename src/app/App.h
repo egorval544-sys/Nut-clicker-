@@ -80,7 +80,7 @@ private:
     void Select(const std::string& id);
 
     // Отрисовка
-    void DrawDecorations(ImDrawList* bg, ImVec2 origin, ImVec2 size);
+    void DrawDecorations(ImDrawList* bg, ImVec2 origin, ImVec2 size, float inspShown);
     void DrawSidebar(ImVec2 pos, ImVec2 size);
     void DrawToolbar(ImVec2 pos, ImVec2 size);
     void DrawContent(ImVec2 pos, ImVec2 size, float topInset);
