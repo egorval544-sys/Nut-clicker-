@@ -129,6 +129,22 @@ if(UNIX AND NOT APPLE AND PUGTOOTH_ENABLE_BLUEZ)
         target_sources(pugtooth PRIVATE src/bt/BackendBlueZ.cpp)
         target_link_libraries(pugtooth PRIVATE PkgConfig::SYSTEMD)
         target_compile_definitions(pugtooth PRIVATE PUGTOOTH_HAVE_BLUEZ=1)
+
+        # Автотест бэкенда против поддельного BlueZ на частной шине D-Bus:
+        #   cmake -B build -DPUGTOOTH_BUILD_TESTS=ON && cmake --build build && ctest --test-dir build
+        option(PUGTOOTH_BUILD_TESTS "Собрать автотест BlueZ-бэкенда (нужны dbus-daemon, python3-dbus, python3-gi)" OFF)
+        if(PUGTOOTH_BUILD_TESTS)
+            enable_testing()
+            add_executable(bluez_backend_test tests/bluez_backend_test.cpp src/bt/BackendBlueZ.cpp src/bt/DeviceInfo.cpp)
+            target_include_directories(bluez_backend_test PRIVATE src)
+            target_link_libraries(bluez_backend_test PRIVATE PkgConfig::SYSTEMD Threads::Threads)
+            target_compile_options(bluez_backend_test PRIVATE -Wall -Wextra -Wno-unused-parameter)
+            find_program(PUGTOOTH_TEST_PYTHON NAMES python3 REQUIRED)
+            add_test(NAME bluez_backend
+                     COMMAND ${PUGTOOTH_TEST_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_bluez_test.py
+                             $<TARGET_FILE:bluez_backend_test>)
+            set_tests_properties(bluez_backend PROPERTIES TIMEOUT 240)
+        endif()
     else()
         message(WARNING "libsystemd не найден: будет только демо-режим. Установите libsystemd-dev.")
     endif()
