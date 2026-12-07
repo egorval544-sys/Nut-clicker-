@@ -13,7 +13,7 @@ jobs:
     name: Linux (BlueZ) и автотест
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Зависимости
         run: |
@@ -38,7 +38,7 @@ jobs:
             ./build/pugtooth --demo --size 1280x820 --scenario inspector --screenshot pugtooth-linux.png
           test -s pugtooth-linux.png
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: pugtooth-linux
           path: |
@@ -49,7 +49,7 @@ jobs:
     name: Windows (MSVC, C++/WinRT)
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Сборка
         run: |
@@ -64,7 +64,7 @@ jobs:
           Get-Content version.txt
           if ($p.ExitCode -ne 0) { throw "pugtooth.exe завершился с кодом $($p.ExitCode)" }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: pugtooth-windows
           path: build/Release/pugtooth.exe
@@ -73,7 +73,7 @@ jobs:
     name: macOS (демо-режим)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Зависимости
         run: brew install glfw

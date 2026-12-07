@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.16)
 
 project(PugTooth VERSION 1.0.0 LANGUAGES C CXX)
 
+if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)  # скачанные архивы получают время распаковки
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 if(MSVC)
     # C++/WinRT живёт на корутинах, а в MSVC они стандартные только с /std:c++20
